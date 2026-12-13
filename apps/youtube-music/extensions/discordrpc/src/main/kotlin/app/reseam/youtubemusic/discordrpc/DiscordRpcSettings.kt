@@ -6,12 +6,15 @@ package app.reseam.youtubemusic.discordrpc
 import android.content.Context
 import app.reseam.youtube.core.MusicExtensionUtils
 import app.reseam.youtubemusic.settings.YouTubeMusicSettings
-import java.util.UUID
 
 object DiscordRpcSettings {
     private const val PREFS_NAME = "reseam_ytmusic_discord_auth"
-    private const val KEY_TOKEN = "discord_token"
-    private const val KEY_USERNAME = "discord_username"
+    private const val KEY_ACCESS_TOKEN = "access_token"
+    private const val KEY_REFRESH_TOKEN = "refresh_token"
+    private const val KEY_TOKEN_EXPIRY = "token_expiry"
+    private const val KEY_LOGIN_STATE = "login_state"
+    private const val KEY_LOGIN_VERIFIER = "login_verifier"
+    private const val KEY_USER_NAME = "user_name"
 
     private fun prefs() = MusicExtensionUtils.getContext()?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -25,35 +28,36 @@ object DiscordRpcSettings {
     @JvmStatic fun getStateTemplate(): String = YouTubeMusicSettings.discordRpcStateTemplate.value
     @JvmStatic fun getButtonLabel(): String = YouTubeMusicSettings.discordRpcButtonLabel.value
 
-    @JvmStatic
-    fun getToken(): String = prefs()?.getString(KEY_TOKEN, "") ?: ""
+    @JvmStatic fun getAccessToken(): String = prefs()?.getString(KEY_ACCESS_TOKEN, "") ?: ""
+    @JvmStatic fun setAccessToken(v: String) { prefs()?.edit()?.putString(KEY_ACCESS_TOKEN, v)?.apply() }
+
+    @JvmStatic fun getRefreshToken(): String = prefs()?.getString(KEY_REFRESH_TOKEN, "") ?: ""
+    @JvmStatic fun setRefreshToken(v: String) { prefs()?.edit()?.putString(KEY_REFRESH_TOKEN, v)?.apply() }
+
+    @JvmStatic fun getTokenExpiry(): Long = prefs()?.getLong(KEY_TOKEN_EXPIRY, 0L) ?: 0L
+    @JvmStatic fun setTokenExpiry(v: Long) { prefs()?.edit()?.putLong(KEY_TOKEN_EXPIRY, v)?.apply() }
+
+    @JvmStatic fun getLoginState(): String = prefs()?.getString(KEY_LOGIN_STATE, "") ?: ""
+    @JvmStatic fun setLoginState(v: String) { prefs()?.edit()?.putString(KEY_LOGIN_STATE, v)?.apply() }
+
+    @JvmStatic fun getLoginVerifier(): String = prefs()?.getString(KEY_LOGIN_VERIFIER, "") ?: ""
+    @JvmStatic fun setLoginVerifier(v: String) { prefs()?.edit()?.putString(KEY_LOGIN_VERIFIER, v)?.apply() }
+
+    @JvmStatic fun getUserName(): String = prefs()?.getString(KEY_USER_NAME, "") ?: ""
+    @JvmStatic fun setUserName(v: String) { prefs()?.edit()?.putString(KEY_USER_NAME, v)?.apply() }
 
     @JvmStatic
-    fun getUsername(): String = prefs()?.getString(KEY_USERNAME, "") ?: ""
-
-    @JvmStatic
-    fun saveAuth(token: String, username: String = "") {
-        prefs()?.edit()
-            ?.putString(KEY_TOKEN, token)
-            ?.putString(KEY_USERNAME, username)
-            ?.apply()
+    fun clearLoginTemp() {
+        prefs()?.edit()?.remove(KEY_LOGIN_STATE)?.remove(KEY_LOGIN_VERIFIER)?.apply()
     }
 
     @JvmStatic
     fun clearAuth() {
         prefs()?.edit()
-            ?.remove(KEY_TOKEN)
-            ?.remove(KEY_USERNAME)
+            ?.remove(KEY_ACCESS_TOKEN)
+            ?.remove(KEY_REFRESH_TOKEN)
+            ?.remove(KEY_TOKEN_EXPIRY)
+            ?.remove(KEY_USER_NAME)
             ?.apply()
-    }
-
-    @JvmStatic
-    fun getOrCreatePersistentId(key: String): String {
-        val p = prefs() ?: return UUID.randomUUID().toString()
-        val existing = p.getString(key, "")
-        if (!existing.isNullOrEmpty()) return existing
-        val created = UUID.randomUUID().toString()
-        p.edit().putString(key, created).apply()
-        return created
     }
 }

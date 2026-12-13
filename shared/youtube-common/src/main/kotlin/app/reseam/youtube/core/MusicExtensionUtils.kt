@@ -88,6 +88,11 @@ object MusicExtensionUtils {
     fun logInfo(msg: () -> String) = Logger.info { msg() }
 
     @JvmStatic
+    fun logInfo(msg: () -> String, ex: Throwable?) {
+        Logger.info { if (ex != null) "${msg()}: ${ex.message}" else msg() }
+    }
+
+    @JvmStatic
     fun logException(msg: () -> String) = Logger.error { msg() }
 
     @JvmStatic

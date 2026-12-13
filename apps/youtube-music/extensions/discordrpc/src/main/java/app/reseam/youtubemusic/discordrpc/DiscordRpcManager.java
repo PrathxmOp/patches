@@ -249,8 +249,8 @@ final class DiscordRpcManager {
             final boolean useLocal = client.isReady();
             String token = null;
             if (!useLocal) {
-                if (!client.isUnavailable()) return;
-                token = DiscordRpcSettings.getToken();
+                if (!client.isUnavailable() || !DiscordAuth.isLoggedIn()) return;
+                token = DiscordAuth.getAccessToken();
                 if (token == null || token.isBlank()) return;
                 gateway.connect(token);
                 if (!gateway.isReady()) return;

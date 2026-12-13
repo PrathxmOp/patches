@@ -72,6 +72,51 @@ val discordRpc = patch(YouTubeMusicPatchStrings.discordRpc) {
                     )
                 },
             )
+
+            val application = findByTag("application").first()
+            application.appendChild(
+                createElement("activity").apply {
+                    this["android:name"] = "app.reseam.youtubemusic.discordrpc.DiscordLoginActivity"
+                    this["android:exported"] = "false"
+                    this["android:excludeFromRecents"] = "true"
+                    this["android:theme"] = "@android:style/Theme.Translucent.NoTitleBar"
+                },
+            )
+            application.appendChild(
+                createElement("activity").apply {
+                    this["android:name"] = "app.reseam.youtubemusic.discordrpc.DiscordLoginRedirectActivity"
+                    this["android:exported"] = "true"
+                    this["android:excludeFromRecents"] = "true"
+                    this["android:noHistory"] = "true"
+                    this["android:theme"] = "@android:style/Theme.NoDisplay"
+                    appendChild(
+                        createElement("intent-filter").apply {
+                            appendChild(
+                                createElement("action").apply {
+                                    this["android:name"] = "android.intent.action.VIEW"
+                                },
+                            )
+                            appendChild(
+                                createElement("category").apply {
+                                    this["android:name"] = "android.intent.category.DEFAULT"
+                                },
+                            )
+                            appendChild(
+                                createElement("category").apply {
+                                    this["android:name"] = "android.intent.category.BROWSABLE"
+                                },
+                            )
+                            appendChild(
+                                createElement("data").apply {
+                                    this["android:scheme"] = "reseamdiscord"
+                                    this["android:host"] = "oauth2"
+                                    this["android:path"] = "/callback"
+                                },
+                            )
+                        },
+                    )
+                },
+            )
         }
 
         mediaSessionMetadataSetter.before {
