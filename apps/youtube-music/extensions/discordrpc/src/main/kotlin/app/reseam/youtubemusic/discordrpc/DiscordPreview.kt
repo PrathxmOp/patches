@@ -26,11 +26,11 @@ fun showPreview(activity: Activity) {
     val dp = { v: Int -> (v * activity.resources.displayMetrics.density).toInt() }
     val track = DiscordRpcPatch.getCurrentTrackSnapshot()
         ?: DiscordRpcManager.Track(
-            "Starboy",
-            "The Weeknd, Daft Punk",
-            "Starboy",
-            "34Na4j8AVgA",
-            230_000L,
+            "West Coast",
+            "Lana Del Rey",
+            "Ultraviolence",
+            "SNiInqEFdQk",
+            257_000L,
         )
 
     val details = DiscordPresence.renderTemplate(

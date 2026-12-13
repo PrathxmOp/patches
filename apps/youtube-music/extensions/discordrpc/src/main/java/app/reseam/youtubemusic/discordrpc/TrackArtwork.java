@@ -75,7 +75,7 @@ final class TrackArtwork {
             MusicExtensionUtils.logDebug(() -> "Thumbnail request failed", ex);
         }
 
-        return "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg";
+        return "https://i.ytimg.com/vi/" + videoId + "/mqdefault.jpg";
     }
 
         private static String getLargestSquareThumbnail(JSONObject videoDetails) throws JSONException {
