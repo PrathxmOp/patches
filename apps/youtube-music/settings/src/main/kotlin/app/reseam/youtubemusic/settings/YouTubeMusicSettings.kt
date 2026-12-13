@@ -5,8 +5,14 @@ package app.reseam.youtubemusic.settings
 
 import app.reseam.patch.settings.Choice
 import app.reseam.patch.settings.SettingsGroup
+import app.reseam.patch.settings.Slider
+import app.reseam.patch.settings.TakesEffect
+import app.reseam.patch.settings.Vector
 import app.reseam.patch.settings.Verbatim
+import app.reseam.patch.settings.action
 import app.reseam.patch.settings.choice
+import app.reseam.patch.settings.number
+import app.reseam.patch.settings.text
 import app.reseam.patch.settings.toggle
 
 // Keys derive from this object's name: `you_tube_music_settings.<property>`. Renaming a property
@@ -155,4 +161,41 @@ object YouTubeMusicSettings : SettingsGroup(YouTubeMusicStrings) {
                     Choice("2.0", YouTubeMusicStrings.playbackSpeed20),
                 ),
         )
+
+    // ListenBrainz
+    val listenbrainzScrobbling by toggle(default = false, takesEffect = TakesEffect.IMMEDIATELY)
+    val listenbrainzAccount by action(icon = Vector.lucide("user-check"))
+    val listenbrainzNowPlaying by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val listenbrainzApiUrl by text(default = "https://api.listenbrainz.org/", takesEffect = TakesEffect.IMMEDIATELY)
+    val listenbrainzDelaySeconds by number(default = 240.0, slider = Slider(10.0, 240.0, 5.0, "s"), takesEffect = TakesEffect.IMMEDIATELY)
+    val listenbrainzDelayPercent by number(default = 50.0, slider = Slider(10.0, 100.0, 5.0, "%"), takesEffect = TakesEffect.IMMEDIATELY)
+    val listenbrainzMinSongDuration by number(default = 30.0, slider = Slider(0.0, 120.0, 5.0, "s"), takesEffect = TakesEffect.IMMEDIATELY)
+
+    // Last.fm
+    val lastfmScrobbling by toggle(default = false, takesEffect = TakesEffect.IMMEDIATELY)
+    val lastfmLogin by action(icon = Vector.lucide("user-check"))
+    val lastfmNowPlaying by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val lastfmLoveOnLike by toggle(default = false, takesEffect = TakesEffect.IMMEDIATELY)
+    val lastfmDelaySeconds by number(default = 240.0, slider = Slider(10.0, 240.0, 5.0, "s"), takesEffect = TakesEffect.IMMEDIATELY)
+    val lastfmDelayPercent by number(default = 50.0, slider = Slider(10.0, 100.0, 5.0, "%"), takesEffect = TakesEffect.IMMEDIATELY)
+    val lastfmMinSongDuration by number(default = 30.0, slider = Slider(0.0, 120.0, 5.0, "s"), takesEffect = TakesEffect.IMMEDIATELY)
+
+    // Scrobbling metadata & parsing
+    val scrobblingMetadataCleanup by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val scrobblingGuessAlbum by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val scrobblingParseTitle by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val scrobblingCustomRegex by text(default = "", takesEffect = TakesEffect.IMMEDIATELY)
+
+    // Discord Rich Presence
+    val discordRpcEnabled by toggle(default = false, takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcPreview by action(icon = Vector.lucide("eye"))
+    val discordRpcLogin by action(icon = Vector.lucide("log-in"))
+    val discordRpcShowTimestamps by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcShowAlbum by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcShowButtons by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcHideWhenPaused by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcMetadataCleanup by toggle(default = true, takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcDetailsTemplate by text(default = "{song.name}", takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcStateTemplate by text(default = "{artist.name}", takesEffect = TakesEffect.IMMEDIATELY)
+    val discordRpcButtonLabel by text(default = "Listen on YouTube Music", takesEffect = TakesEffect.IMMEDIATELY)
 }

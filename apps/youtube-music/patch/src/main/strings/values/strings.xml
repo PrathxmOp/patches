@@ -64,4 +64,8 @@
     <string name="allow_other_media_apps_description">Lets car and media apps other than Android Auto browse your Home and Library.</string>
     <string name="sponsor_block">SponsorBlock</string>
     <string name="sponsor_block_description">Skips the parts of music videos that are not music, as marked by the SponsorBlock community.</string>
+    <string name="scrobbling">Scrobbling</string>
+    <string name="scrobbling_description">Scrobbles played tracks to Last.fm and ListenBrainz, sending track metadata when you play or like a song.</string>
+    <string name="discord_rpc">Discord Rich Presence</string>
+    <string name="discord_rpc_description">Shows the currently playing track on your Discord profile, sending track metadata and artwork to Discord.</string>
 </resources>

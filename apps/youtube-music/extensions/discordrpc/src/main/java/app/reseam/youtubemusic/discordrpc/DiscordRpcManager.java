@@ -1,0 +1,315 @@
+/*
+ * Copyright 2026 Morphe.
+ * https://github.com/MorpheApp/morphe-patches/pull/5609
+ *
+ * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ */
+
+package app.reseam.youtubemusic.discordrpc;
+
+import android.media.MediaMetadata;
+import android.media.session.PlaybackState;
+import android.os.SystemClock;
+
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+
+
+import app.reseam.youtube.core.TrackMetadataCleanup;
+import app.reseam.youtube.core.VideoTrackInfo;
+import app.reseam.youtube.core.MusicExtensionUtils;
+
+
+/**
+ * Shows the playing track as the Discord presence via the local Discord app.
+ * <p>
+ * Playback changes arrive on the main thread. The presence is sent from a single
+ * executor thread, which also runs the local RPC connection.
+ */
+final class DiscordRpcManager {
+
+    static final class Track {
+        final String title;
+        final String artist;
+        final String album;
+        final String videoId;
+        final long durationMs;
+
+        Track(String title, String artist, String album, String videoId, long durationMs) {
+            this.title = title;
+            this.artist = artist;
+            this.album = album;
+            this.videoId = videoId;
+            this.durationMs = durationMs;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            if (!(other instanceof Track track)) return false;
+            return durationMs == track.durationMs
+                    && title.equals(track.title)
+                    && artist.equals(track.artist)
+                    && album.equals(track.album)
+                    && videoId.equals(track.videoId);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(title, artist, album, videoId, durationMs);
+        }
+    }
+
+    /**
+     * What the presence shows. Written on the main thread, read on the executor.
+     */
+    private static final class State {
+                final Track track;
+        final boolean playing;
+        final long startTimeMs;
+
+        State(Track track, boolean playing, long startTimeMs) {
+            this.track = track;
+            this.playing = playing;
+            this.startTimeMs = startTimeMs;
+        }
+    }
+
+    /**
+     * Discord allows 5 presence updates per 20 seconds.
+     */
+    private static final long MIN_UPDATE_INTERVAL_MS = 5_000;
+    /**
+     * A playback position that differs more than this from the expected one is a seek.
+     */
+    private static final long SEEK_TOLERANCE_MS = 2_000;
+    private static final int MAX_CACHED_ARTWORK = 64;
+
+    private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+    private final DiscordLocalClient client = new DiscordLocalClient(executor, this::onClientReady);
+    private final DiscordGateway gateway = new DiscordGateway(executor, this::onClientReady);
+
+    // Main thread.
+        private MediaMetadata currentMetadata;
+        private Track track;
+    private boolean playing;
+    private long startTimeMs;
+    /**
+     * If the presence is shown or about to be. False after {@link #disconnect()}.
+     */
+    private boolean active;
+
+    private volatile State state = new State(null, false, 0);
+
+    Track getCurrentTrack() {
+        return state.track;
+    }
+
+    // Executor.
+        private ScheduledFuture<?> pendingUpdate;
+    private long lastUpdateAtMs;
+        private String lastPayload;
+    private final Map<String, String> artworkUrls = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+            return size() > MAX_CACHED_ARTWORK;
+        }
+    };
+        private String artworkLookupVideoId;
+
+    DiscordRpcManager() {
+        VideoTrackInfo.addVideoIdListener(videoId -> MusicExtensionUtils.runOnMainThread(() -> {
+            MediaMetadata metadata = currentMetadata;
+            if (active && metadata != null) {
+                onSetMetadata(metadata);
+            }
+        }));
+    }
+
+    void onSetMetadata(MediaMetadata metadata) {
+        MusicExtensionUtils.verifyOnMainThread();
+        currentMetadata = metadata;
+
+        String title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE);
+        String artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST);
+        // The app also sets metadata without an artist while a track plays. That is not a new track.
+        if (title == null || artist == null) return;
+        String album = metadata.getString(MediaMetadata.METADATA_KEY_ALBUM);
+        if (album == null) album = "";
+
+        if (DiscordRpcSettings.metadataCleanup()) {
+            title = TrackMetadataCleanup.normalizeWhitespace(TrackMetadataCleanup.removeTitleClutter(title));
+            artist = TrackMetadataCleanup.normalizeWhitespace(TrackMetadataCleanup.removeArtistClutter(artist));
+            album = TrackMetadataCleanup.normalizeWhitespace(TrackMetadataCleanup.removeAlbumClutter(album));
+        }
+        if (title.isBlank() || artist.isBlank()) return;
+
+        // The metadata has no media id. The video id listener reads the metadata again
+        // if the video id of the track arrives after it.
+        final String videoId = VideoTrackInfo.getVideoId();
+        if (videoId.isEmpty()) return;
+
+        long durationMs = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION);
+        if (durationMs <= 0) {
+            durationMs = VideoTrackInfo.getVideoLength();
+        }
+
+        Track newTrack = new Track(title, artist, album, videoId, durationMs);
+        if (!newTrack.equals(track)) {
+            track = newTrack;
+            publish();
+        }
+    }
+
+    void onSetPlaybackState(PlaybackState playbackState) {
+        MusicExtensionUtils.verifyOnMainThread();
+        final int stateCode = playbackState.getState();
+        // Buffering happens both while playing and while paused, so it keeps the last state.
+        final boolean nowPlaying = stateCode == PlaybackState.STATE_BUFFERING
+                ? playing
+                : stateCode == PlaybackState.STATE_PLAYING;
+
+        long positionMs = playbackState.getPosition();
+        final long positionUpdatedAt = playbackState.getLastPositionUpdateTime();
+        if (stateCode == PlaybackState.STATE_PLAYING && positionUpdatedAt > 0) {
+            positionMs += (long) ((SystemClock.elapsedRealtime() - positionUpdatedAt)
+                    * playbackState.getPlaybackSpeed());
+        }
+        final long newStartTimeMs = System.currentTimeMillis() - Math.max(0, positionMs);
+
+        if (nowPlaying != playing || (nowPlaying
+                && Math.abs(newStartTimeMs - startTimeMs) > SEEK_TOLERANCE_MS)) {
+            playing = nowPlaying;
+            startTimeMs = newStartTimeMs;
+            publish();
+        }
+    }
+
+    /**
+     * Removes the presence and closes the connection.
+     * Any later playback change connects again.
+     */
+    void disconnect() {
+        MusicExtensionUtils.verifyOnMainThread();
+        if (!active) return;
+        active = false;
+        executor.execute(() -> {
+            cancelPendingUpdate();
+            lastPayload = null;
+            client.disconnect();
+            gateway.disconnect();
+        });
+    }
+
+    private void publish() {
+        active = true;
+        state = new State(track, playing, startTimeMs);
+        executor.execute(this::requestUpdate);
+    }
+
+    // region Executor
+
+    private void onClientReady() {
+        // A new session starts without a presence and with its own rate limit.
+        cancelPendingUpdate();
+        lastPayload = null;
+        lastUpdateAtMs = 0;
+        requestUpdate();
+    }
+
+    /**
+     * Updates the presence once the rate limit allows it. The update uses the state at that time.
+     */
+    private void requestUpdate() {
+        if (pendingUpdate != null) return;
+        final long delayMs = Math.max(0,
+                lastUpdateAtMs + MIN_UPDATE_INTERVAL_MS - System.currentTimeMillis());
+        pendingUpdate = executor.schedule(this::update, delayMs, TimeUnit.MILLISECONDS);
+    }
+
+    private void cancelPendingUpdate() {
+        if (pendingUpdate != null) {
+            pendingUpdate.cancel(false);
+            pendingUpdate = null;
+        }
+    }
+
+    private void update() {
+        pendingUpdate = null;
+        try {
+            client.connect();
+            final boolean useLocal = client.isReady();
+            String token = null;
+            if (!useLocal) {
+                if (!client.isUnavailable()) return;
+                token = DiscordRpcSettings.getToken();
+                if (token == null || token.isBlank()) return;
+                gateway.connect(token);
+                if (!gateway.isReady()) return;
+            }
+
+            State current = state;
+            Track currentTrack = current.track;
+            final JSONObject activity;
+            if (currentTrack == null || (!current.playing && DiscordRpcSettings.hideWhenPaused())) {
+                activity = null;
+            } else {
+                String cacheKey = currentTrack.videoId + (useLocal ? ":local" : ":gw");
+                String artworkUrl = artworkUrls.get(cacheKey);
+                if (artworkUrl == null) {
+                    // Updates again when the artwork URL is found.
+                    lookUpArtwork(currentTrack, cacheKey, !useLocal ? token : null);
+                    return;
+                }
+                activity = DiscordPresence.listening(currentTrack, current.playing,
+                        current.startTimeMs, artworkUrl);
+            }
+
+            final String payloadKey = activity == null ? "clear" : activity.toString();
+            if (payloadKey.equals(lastPayload)) return;
+            final boolean sent = useLocal
+                    ? client.send(activity)
+                    : gateway.send(DiscordPresence.gatewayFrame(activity));
+            if (sent) {
+                lastPayload = payloadKey;
+                lastUpdateAtMs = System.currentTimeMillis();
+                MusicExtensionUtils.logDebug(() -> "Discord presence updated");
+            }
+        } catch (JSONException ex) {
+            MusicExtensionUtils.logException(() -> "Could not create Discord presence", ex);
+        }
+    }
+
+    private void lookUpArtwork(Track track, String cacheKey, String gatewayToken) {
+        // Only one lookup at a time. The update after it looks up the artwork of the newest track.
+        if (artworkLookupVideoId != null) return;
+        final String videoId = track.videoId;
+        artworkLookupVideoId = videoId;
+
+        MusicExtensionUtils.runOnBackgroundThread(() -> {
+            String artworkUrl = TrackArtwork.getThumbnailUrl(videoId);
+            if (gatewayToken != null && artworkUrl != null && !artworkUrl.isBlank()) {
+                String asset = DiscordApi.fetchExternalAsset(gatewayToken, artworkUrl);
+                if (asset != null && !asset.isBlank()) {
+                    artworkUrl = asset;
+                }
+            }
+            final String resolvedArtwork = artworkUrl;
+            executor.execute(() -> {
+                artworkLookupVideoId = null;
+                artworkUrls.put(cacheKey, resolvedArtwork);
+                requestUpdate();
+            });
+        });
+    }
+
+    // endregion
+}

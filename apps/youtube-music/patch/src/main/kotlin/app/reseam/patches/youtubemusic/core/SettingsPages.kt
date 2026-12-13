@@ -12,6 +12,8 @@ internal object YouTubeMusicSettingsPages {
     val Player = SettingsPage("player", YouTubeMusicStrings.pagePlayer, order = 10, summary = YouTubeMusicStrings.pagePlayerSummary, icon = Vector.lucide("disc-3"))
     val Ads = SettingsPage("ads", YouTubeMusicStrings.pageAds, order = 20, summary = YouTubeMusicStrings.pageAdsSummary, icon = Vector.lucide("megaphone-off"))
     val Interface = SettingsPage("interface", YouTubeMusicStrings.pageInterface, order = 30, summary = YouTubeMusicStrings.pageInterfaceSummary, icon = Vector.lucide("layout-dashboard"))
+    val Scrobbling = SettingsPage("scrobbling", YouTubeMusicStrings.pageScrobbling, order = 35, summary = YouTubeMusicStrings.pageScrobblingSummary, icon = Vector.lucide("disc-3"))
+    val DiscordRpc = SettingsPage("discord-rpc", YouTubeMusicStrings.pageDiscordRpc, order = 36, summary = YouTubeMusicStrings.pageDiscordRpcSummary, icon = Vector.lucide("gamepad-2"))
     val Advanced = SettingsPage("advanced", YouTubeMusicStrings.pageAdvanced, order = 40, summary = YouTubeMusicStrings.pageAdvancedSummary, icon = Vector.lucide("sliders-horizontal"))
 
     val Menus = SettingsPage("interface.menus", YouTubeMusicStrings.pageInterfaceMenus, Interface, order = 0, summary = YouTubeMusicStrings.pageInterfaceMenusSummary, icon = Vector.lucide("menu"))

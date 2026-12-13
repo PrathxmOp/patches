@@ -134,4 +134,79 @@
     <string name="section_queue">Queue</string>
     <string name="section_age_restriction">Age restriction</string>
     <string name="section_branding">Branding</string>
+
+    <string name="page_scrobbling">Scrobbling</string>
+    <string name="page_scrobbling_summary">Last.fm and ListenBrainz scrobbling</string>
+    <string name="page_discord_rpc">Discord RPC</string>
+    <string name="page_discord_rpc_summary">Show playing track on your Discord profile</string>
+
+    <string name="section_listenbrainz" translatable="false">ListenBrainz</string>
+    <string name="section_lastfm" translatable="false">Last.fm</string>
+    <string name="section_scrobbling_metadata">Metadata &amp; Cleanup</string>
+
+    <string name="listenbrainz_scrobbling">Enable ListenBrainz</string>
+    <string name="listenbrainz_scrobbling_summary">Scrobble played tracks to ListenBrainz</string>
+    <string name="listenbrainz_account">ListenBrainz account</string>
+    <string name="listenbrainz_account_summary">Sign in with your token or check your logged-in username</string>
+    <string name="listenbrainz_now_playing">Update now playing</string>
+    <string name="listenbrainz_now_playing_summary">Show currently playing track on ListenBrainz</string>
+    <string name="listenbrainz_api_url">API URL</string>
+    <string name="listenbrainz_api_url_summary">Custom ListenBrainz-compatible server URL</string>
+    <string name="listenbrainz_delay_seconds">Scrobble delay (seconds)</string>
+    <string name="listenbrainz_delay_seconds_summary">Maximum seconds before scrobbling</string>
+    <string name="listenbrainz_delay_percent">Scrobble delay (%)</string>
+    <string name="listenbrainz_delay_percent_summary">Percentage of track duration before scrobbling</string>
+    <string name="listenbrainz_min_song_duration">Minimum duration (seconds)</string>
+    <string name="listenbrainz_min_song_duration_summary">Minimum track length to scrobble</string>
+
+    <string name="lastfm_scrobbling">Enable Last.fm</string>
+    <string name="lastfm_scrobbling_summary">Scrobble played tracks to Last.fm</string>
+    <string name="lastfm_login">Last.fm account</string>
+    <string name="lastfm_login_summary">Sign in or manage your Last.fm session</string>
+    <string name="lastfm_now_playing">Update now playing</string>
+    <string name="lastfm_now_playing_summary">Show currently playing track on Last.fm</string>
+    <string name="lastfm_love_on_like">Love on like</string>
+    <string name="lastfm_love_on_like_summary">Automatically love track on Last.fm when liked (Last.fm now requires Pro for this feature)</string>
+    <string name="lastfm_delay_seconds">Scrobble delay (seconds)</string>
+    <string name="lastfm_delay_seconds_summary">Maximum seconds before scrobbling</string>
+    <string name="lastfm_delay_percent">Scrobble delay (%)</string>
+    <string name="lastfm_delay_percent_summary">Percentage of track duration before scrobbling</string>
+    <string name="lastfm_min_song_duration">Minimum duration (seconds)</string>
+    <string name="lastfm_min_song_duration_summary">Minimum track length to scrobble</string>
+
+    <string name="scrobbling_metadata_cleanup">Clean metadata</string>
+    <string name="scrobbling_metadata_cleanup_summary">Strip YouTube tags like (Official Video) and - Topic</string>
+    <string name="scrobbling_guess_album">Guess missing album</string>
+    <string name="scrobbling_guess_album_summary">Look up missing album names via Last.fm</string>
+    <string name="scrobbling_parse_title">Parse title for artist</string>
+    <string name="scrobbling_parse_title_summary">Extract artist from "Artist - Track" titles</string>
+    <string name="scrobbling_custom_regex">Custom regex</string>
+    <string name="scrobbling_custom_regex_summary">Optional regex to extract artist and track</string>
+
+    <string name="section_discord_rpc_main">Rich presence</string>
+    <string name="section_discord_rpc_display">Display options</string>
+    <string name="section_discord_rpc_templates">Templates</string>
+
+    <string name="discord_rpc_enabled">Enable Discord Rich Presence</string>
+    <string name="discord_rpc_enabled_summary">Show playing track on Discord (uses Discord app or browser fallback)</string>
+    <string name="discord_rpc_preview">Preview rich presence</string>
+    <string name="discord_rpc_preview_summary">See how your track activity will appear on Discord</string>
+    <string name="discord_rpc_login">Browser fallback login</string>
+    <string name="discord_rpc_login_summary">Sign in with Discord in browser if the Discord app is not installed</string>
+    <string name="discord_rpc_show_timestamps">Show timestamps</string>
+    <string name="discord_rpc_show_timestamps_summary">Display elapsed and remaining track time</string>
+    <string name="discord_rpc_show_album">Show album</string>
+    <string name="discord_rpc_show_album_summary">Display album name in artwork tooltip</string>
+    <string name="discord_rpc_show_buttons">Show listen button</string>
+    <string name="discord_rpc_show_buttons_summary">Add a button linking to the track on YouTube Music</string>
+    <string name="discord_rpc_hide_when_paused">Hide when paused</string>
+    <string name="discord_rpc_hide_when_paused_summary">Clear Discord presence when playback is paused</string>
+    <string name="discord_rpc_metadata_cleanup">Clean metadata</string>
+    <string name="discord_rpc_metadata_cleanup_summary">Strip (Official Video), - Topic, and similar tags</string>
+    <string name="discord_rpc_details_template">Details template</string>
+    <string name="discord_rpc_details_template_summary">Supports {song.name}, {artist.name}, {album.name}</string>
+    <string name="discord_rpc_state_template">State template</string>
+    <string name="discord_rpc_state_template_summary">Supports {song.name}, {artist.name}, {album.name}</string>
+    <string name="discord_rpc_button_label">Button label</string>
+    <string name="discord_rpc_button_label_summary">Text shown on the Discord action button</string>
 </resources>
